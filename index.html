@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Кофейня "Уют"</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f8f5f2; padding: 20px; display: flex; justify-content: center; color: #333; }
+        .menu { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); max-width: 450px; width: 100%; }
+        h1 { text-align: center; color: #4a3b32; font-weight: 300; letter-spacing: 1px; }
+        .item { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed #e0d6cc; padding: 20px 0; }
+        .item:last-of-type { border-bottom: none; }
+        .info h3 { margin: 0 0 5px 0; font-size: 18px; color: #4a3b32; }
+        .info p { margin: 0; font-size: 14px; color: #8b7d73; }
+        .price { font-weight: bold; color: #d48a56; font-size: 18px; }
+        .btn { background: #d48a56; color: white; border: none; padding: 10px 20px; border-radius: 25px; cursor: pointer; font-size: 14px; transition: 0.3s; }
+        .btn:hover { background: #bf7442; }
+        .cart { margin-top: 20px; padding-top: 20px; border-top: 2px solid #f0e9e3; }
+        .total { display: flex; justify-content: space-between; font-size: 20px; font-weight: bold; color: #4a3b32; margin-bottom: 15px; }
+        .checkout-btn { width: 100%; background: #4a3b32; color: white; border: none; padding: 15px; border-radius: 8px; cursor: pointer; font-size: 16px; transition: 0.3s; }
+        .checkout-btn:hover { background: #332821; }
+        #message { margin-top: 15px; padding: 10px; border-radius: 5px; text-align: center; display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="menu">
+        <h1>Меню кофейни</h1>
+        
+        <div class="item">
+            <div class="info">
+                <h3>Капучино</h3>
+                <p>Классический, с нежной пенкой</p>
+            </div>
+            <div>
+                <span class="price">250 ₽</span>
+                <button class="btn add-to-cart" data-name="Капучино" data-price="250">В корзину</button>
+            </div>
+        </div>
+
+        <div class="item">
+            <div class="info">
+                <h3>Круассан</h3>
+                <p>С миндалем и шоколадом</p>
+            </div>
+            <div>
+                <span class="price">180 ₽</span>
+                <button class="btn add-to-cart" data-name="Круассан" data-price="180">В корзину</button>
+            </div>
+        </div>
+
+        <div class="cart">
+            <div class="total">
+                <span>Итого:</span>
+                <span id="total-price">0 ₽</span>
+            </div>
+            <button class="checkout-btn" id="checkout">Оплатить заказ</button>
+            <div id="message"></div>
+        </div>
+    </div>
+
+    <script>
+        let cart = [];
+        let total = 0;
+
+        const messageDiv = document.getElementById('message');
+
+        // Добавление в корзину
+        document.querySelectorAll('.add-to-cart').forEach(button => {
+            button.addEventListener('click', function() {
+                const name = this.getAttribute('data-name');
+                const price = this.getAttribute('data-price');
+                
+                cart.push({ name: name, price: price });
+                total += parseInt(price);
+                
+                updateCart();
+                showMessage(`${name} добавлен в корзину!`, 'success');
+            });
+        });
+
+        // Обновление интерфейса
+        function updateCart() {
+            document.getElementById('total-price').innerText = total + ' ₽';
+        }
+
+        // Оформление заказа (отправка на сервер)
+        document.getElementById('checkout').addEventListener('click', function() {
+            if (cart.length === 0) {
+                showMessage('Корзина пуста!', 'error');
+                return;
+            }
+
+            // Подготовка данных для отправки
+            const orderData = {
+                items: cart,
+                totalAmount: total
+            };
+
+            // Отправка на сервер
+            fetch('https://httpbin.org/post', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(orderData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                // Проверка ответа (на самом деле просто смотрим, что вернул httpbin)
+                const serverReceivedTotal = data.json.totalAmount;
+                
+                // Если сервер принял нашу сумму (а он примет любую), показываем успех
+                showMessage(`✅ Заказ оплачен! Сумма: ${serverReceivedTotal} ₽`, 'success');
+                
+                // Очищаем корзину
+                cart = [];
+                total = 0;
+                updateCart();
+            })
+            .catch(error => {
+                showMessage('Ошибка сети: ' + error, 'error');
+            });
+        });
+
+        // Вспомогательная функция для сообщений
+        function showMessage(text, type) {
+            messageDiv.style.display = 'block';
+            messageDiv.style.background = type === 'success' ? '#d4edda' : '#f8d7da';
+            messageDiv.style.color = type === 'success' ? '#155724' : '#721c24';
+            messageDiv.innerText = text;
+            
+            setTimeout(() => {
+                messageDiv.style.display = 'none';
+            }, 5000);
+        }
+    </script>
+</body>
+</html>
